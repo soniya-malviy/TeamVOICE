@@ -13,7 +13,7 @@ app/domain     entities + domain errors           (no framework, no vendors)
 app/ports      Protocols: repositories/UoW, auth, storage, STT, LLM, audio
 app/services   use cases; depend only on ports
 app/jobs       Postgres-backed queue runner: transcribe → speakers → enhance
-app/adapters   SQLAlchemy, Supabase (auth JWKS, storage), Deepgram, Groq, Anthropic, ffmpeg
+app/adapters   SQLAlchemy, Supabase (auth JWKS, storage), Deepgram, Groq, Sarvam, Anthropic, ffmpeg
 app/api        FastAPI routes (thin), DTOs, error mapping
 app/container  composition root: the only place that picks concrete adapters
 ```
@@ -52,7 +52,8 @@ flowchart TB
         DB[(Postgres)]
         Storage[Object storage]
         Audio[FFmpeg audio assembler]
-        STT[Deepgram or Groq STT]
+        STT[Deepgram, Groq or Sarvam STT]
+        Voice[Sarvam dictation + read-aloud]
         LLM[Anthropic or OpenAI-compatible LLM]
     end
 
@@ -67,6 +68,7 @@ flowchart TB
     Ports --> Audio
     Ports --> STT
     Ports --> LLM
+    Ports --> Voice
 ```
 
 ## Recording and processing sequence
@@ -117,6 +119,36 @@ sequenceDiagram
     W->>L: Generate grounded enhanced notes
     W->>D: Persist enhanced notes; meeting becomes ready
 ```
+
+## Sarvam AI: speech-to-text and text-to-speech
+
+[Sarvam](https://docs.sarvam.ai) covers the 22 scheduled Indian languages plus English, including mid-sentence
+code-mixing (Hinglish and similar). Set `SARVAM_API_KEY` in `.env` and it is used in two places:
+
+| Feature | Setting | Sarvam API | Code |
+| --- | --- | --- | --- |
+| Meeting transcription with speakers | `STT_PROVIDER=sarvam` | Batch speech-to-text (Saaras v4, diarized, up to 2 h per file) | `app/adapters/stt/sarvam.py` |
+| Dictation: speak a question or note | on whenever the key is set | REST speech-to-text (clips under ~30 s) | `app/adapters/speech/sarvam.py` |
+| Read-aloud: listen to summaries and answers | on whenever the key is set | Text-to-speech (Bulbul v3, MP3) | `app/adapters/speech/sarvam.py` |
+
+The batch adapter creates a job, uploads the assembled recording to Sarvam's presigned URL, starts it, polls until it
+completes, then downloads the output JSON and maps `diarized_transcript.entries` onto transcript segments. Folder
+vocabulary and attendee names are sent as `keyterms` (Saaras v4 only, 50 terms max). Long meetings can sit in
+Sarvam's queue, so raise `JOB_STALE_AFTER_S` (e.g. `3600`). The adapter stops waiting 2 minutes before that limit.
+
+Voice endpoints, all authenticated and rate-limited (`RATE_LIMIT_SPEECH_PER_HOUR`):
+
+- `GET /speech/config` returns whether dictation and read-aloud are on, plus the voices and languages.
+- `POST /speech/transcribe?language=hi-IN` takes the raw audio body (`Content-Type: audio/webm` etc.) and returns `{text, language}`.
+- `POST /speech/synthesize` takes `{text, language?, speaker?, pace?}` and returns `audio/mpeg`.
+
+They answer `503` when no speech provider is configured. `SPEECH_PROVIDER=fake` gives deterministic stubs for local work.
+
+## Web app
+
+`web/` is a responsive React web app (Vite + TypeScript) for desktop and mobile browsers. It covers sign-in,
+recording with timestamped notes, the meeting view (summary, action items, transcript with speakers, playback),
+Ask with voice input and read-aloud, search, and settings. See [`web/README.md`](web/README.md).
 
 ## Run locally
 

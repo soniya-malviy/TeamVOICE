@@ -64,6 +64,40 @@ class SpeechToText(Protocol):
         ...
 
 
+class ClipTranscript(BaseModel):
+    text: str
+    language: str | None = None  # BCP-47, e.g. "hi-IN"; None when the provider could not tell
+
+
+class Dictation(Protocol):
+    """Quick speech-to-text for a short clip (a spoken question or note, up to ~30 s). No diarization."""
+
+    name: str
+
+    async def transcribe_clip(self, audio: bytes, mime_type: str, *, language: str | None = None) -> ClipTranscript:
+        """Raises ProviderError(retryable=...) on failure."""
+        ...
+
+
+class SynthesizedSpeech(BaseModel):
+    audio: bytes
+    mime_type: str
+
+
+class TextToSpeech(Protocol):
+    """Reads text aloud. `voices` lists the speaker names `synthesize` accepts; the first is the default."""
+
+    name: str
+    voices: list[str]
+    languages: list[str]
+
+    async def synthesize(
+        self, text: str, *, language: str | None = None, speaker: str | None = None, pace: float = 1.0
+    ) -> SynthesizedSpeech:
+        """Raises ProviderError(retryable=...) on failure, InvalidInputError for an unknown speaker or language."""
+        ...
+
+
 class LanguageModel(Protocol):
     """Structured generation only: every call returns a validated instance of `schema`."""
 

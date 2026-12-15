@@ -37,12 +37,27 @@ class Settings(BaseSettings):
     public_base_url: str = "http://localhost:8000"
     share_ttl_days: int = Field(default=30, ge=1)  # a share link stops working this many days after it is created
 
-    stt_provider: Literal["deepgram", "groq", "fake"] = "deepgram"
+    stt_provider: Literal["deepgram", "groq", "sarvam", "fake"] = "deepgram"
     deepgram_api_key: SecretStr = SecretStr("")
     # "multi" auto-handles ~55 languages including mid-sentence switching (Hindi + English). A BCP-47 code such
     # as "en" pins one language. Deepgram's own default is English-only, which returns nothing for Hindi speech.
     stt_language: str = "multi"
     groq_api_key: SecretStr = SecretStr("")
+
+    # Sarvam AI (Indian languages + English, code-mixing). Used for meetings when STT_PROVIDER=sarvam (Batch API,
+    # diarized), and for the voice features (dictation + read-aloud) whenever SARVAM_API_KEY is set.
+    sarvam_api_key: SecretStr = SecretStr("")
+    sarvam_stt_model: str = "saaras:v4"
+    # "unknown" auto-detects (Hindi, Tamil, English, Hinglish...); or pin a code such as "hi-IN".
+    sarvam_stt_language: str = "unknown"
+    # transcribe (native script) | translate (to English) | verbatim | translit (romanized) | codemix
+    sarvam_stt_mode: str = "transcribe"
+    sarvam_tts_model: str = "bulbul:v3"
+    sarvam_tts_speaker: str = "shubh"
+    sarvam_tts_language: str = "en-IN"
+    sarvam_tts_voices: str = ""  # comma-separated override of the voice list (e.g. for bulbul:v4-flash personas)
+    # Dictation (speak a question) and read-aloud (TTS). Unset: "sarvam" when SARVAM_API_KEY is set, else "off".
+    speech_provider: Literal["sarvam", "fake", "off"] | None = None
 
     llm_provider: Literal["groq", "anthropic", "openai-compatible", "fake"] = "groq"
     llm_model: str | None = None  # provider default when unset
@@ -69,11 +84,18 @@ class Settings(BaseSettings):
     rate_limit_search_per_hour: int = 600  # search (Postgres only; generous for search-as-you-type)
     rate_limit_ask_per_hour: int = 120  # Ask TeamVoice (search + LLM)
     rate_limit_share_views_per_hour: int = 300  # public share pages (/s/{token}), per client IP
+    rate_limit_speech_per_hour: int = 240  # dictation + read-aloud (Sarvam)
 
     @field_validator("public_base_url")
     @classmethod
     def _strip_trailing_slash(cls, value: str) -> str:
         return value.rstrip("/")
+
+    @property
+    def resolved_speech_provider(self) -> Literal["sarvam", "fake", "off"]:
+        if self.speech_provider is not None:
+            return self.speech_provider
+        return "sarvam" if self.sarvam_api_key.get_secret_value() else "off"
 
     @property
     def resolved_log_format(self) -> Literal["console", "json"]:

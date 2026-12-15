@@ -1,0 +1,9 @@
+{
+  "name": "TeamVoice",
+  "short_name": "TeamVoice",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#141a17",
+  "theme_color": "#141a17",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

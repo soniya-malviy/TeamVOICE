@@ -12,6 +12,7 @@ from app.domain.errors import (
     NotFoundError,
     ProviderError,
     RateLimitedError,
+    UnavailableError,
 )
 
 log = structlog.get_logger()
@@ -23,6 +24,7 @@ _STATUS: dict[type[DomainError], int] = {
     AuthenticationError: 401,
     ProviderError: 502,
     RateLimitedError: 429,
+    UnavailableError: 503,
 }
 
 

@@ -12,10 +12,12 @@ from app.ports.providers import (
     AudioAssembler,
     AuthHandoffs,
     AuthVerifier,
+    Dictation,
     LanguageModel,
     ObjectStorage,
     RateLimiter,
     SpeechToText,
+    TextToSpeech,
 )
 from app.ports.repositories import UnitOfWorkFactory
 
@@ -31,6 +33,9 @@ class Container:
     audio: AudioAssembler
     rate_limiter: RateLimiter
     handoffs: AuthHandoffs
+    # Voice features (quick dictation, read-aloud). None when switched off; the /speech routes then answer 503.
+    dictation: Dictation | None = None
+    tts: TextToSpeech | None = None
 
 
 def _auth(settings: Settings, verifier: AuthVerifier) -> AuthVerifier:
@@ -49,9 +54,11 @@ def build_container(settings: Settings) -> Container:
     from app.adapters.handoff.memory import InMemoryAuthHandoffs
     from app.adapters.llm.factory import build_language_model
     from app.adapters.ratelimit.memory import InMemoryRateLimiter
+    from app.adapters.speech.factory import build_speech
     from app.adapters.storage.supabase import SupabaseStorage
     from app.adapters.stt.factory import build_speech_to_text
 
+    dictation, tts = build_speech(settings)
     return Container(
         settings=settings,
         uow=SqlAlchemyUnitOfWorkFactory.from_url(settings.database_url),
@@ -62,4 +69,6 @@ def build_container(settings: Settings) -> Container:
         audio=FfmpegAudioAssembler(),
         rate_limiter=InMemoryRateLimiter(),
         handoffs=InMemoryAuthHandoffs(),
+        dictation=dictation,
+        tts=tts,
     )

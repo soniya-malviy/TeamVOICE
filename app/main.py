@@ -11,6 +11,7 @@ from app.api.routes import audio as audio_routes
 from app.api.routes import auth_return, client_logs, folders, health, meetings, notes, processing, search, uploads
 from app.api.routes import me as me_routes
 from app.api.routes import shares as share_routes
+from app.api.routes import speech as speech_routes
 from app.config import get_settings
 from app.container import Container, build_container
 from app.jobs.runner import start_worker, stop_worker
@@ -62,4 +63,5 @@ def create_app(container: Container | None = None) -> FastAPI:
     app.include_router(me_routes.router)
     app.include_router(share_routes.router)
     app.include_router(audio_routes.router)
+    app.include_router(speech_routes.router)
     return app

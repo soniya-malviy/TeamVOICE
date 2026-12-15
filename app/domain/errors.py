@@ -21,6 +21,10 @@ class AuthenticationError(DomainError):
     """The caller's credentials are missing, invalid or expired."""
 
 
+class UnavailableError(DomainError):
+    """The feature is switched off on this server (e.g. no provider key configured)."""
+
+
 class ProviderError(DomainError):
     """An external provider (STT, LLM, storage) failed.
 
