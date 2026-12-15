@@ -52,7 +52,6 @@ def build_container(settings: Settings) -> Container:
     from app.adapters.storage.supabase import SupabaseStorage
     from app.adapters.stt.factory import build_speech_to_text
 
-
     return Container(
         settings=settings,
         uow=SqlAlchemyUnitOfWorkFactory.from_url(settings.database_url),

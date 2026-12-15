@@ -96,7 +96,9 @@ def _page(target: str | None, message: str, *, failed: bool = False) -> str:
     heading = "Let's try that again" if failed else "You're all set."
     symbol = "!" if failed else "✓"
     hint = (
-        "Open TeamVoice to try signing in again." if failed else "You can safely close this tab once you're back in TeamVoice."
+        "Open TeamVoice to try signing in again."
+        if failed
+        else "You can safely close this tab once you're back in TeamVoice."
     )
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
