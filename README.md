@@ -5,7 +5,7 @@ service transcribes the recording, names the speakers, and returns enhanced note
 verbatim, and each AI addition links back to the transcript.
 
 ## Product tour
-
+https://drive.google.com/file/d/1NBIQnLnF-O_RLh4wLjerrIIFcqbgfK61/view?usp=sharing
 Who promised to send the launch invites, and when? In this 2-minute narrated walkthrough, follow a team from an in-person meeting to a completed task. See how to record with consent, take timestamped notes, review the summary, and check a request against the speaker’s exact words.
 
 The demo also shows how to filter tasks by meeting or date, correct an assignee or deadline, mark work complete, and use Ask to find the original conversation. It uses fictional meeting data and simulated responses.
