@@ -3,10 +3,11 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response, status
+from pydantic import BaseModel
 
 from app.api.deps import ContainerDep, CurrentUser
 from app.api.schemas import CreateMeetingIn, MeetingDetailOut, MeetingListOut, MeetingOut, MoveMeetingIn
-from app.domain.models import Meeting
+from app.domain.models import ActionItem, EnhancedNotes, Meeting
 from app.services.meetings import MeetingService
 
 router = APIRouter(prefix="/meetings", tags=["meetings"])
@@ -49,6 +50,26 @@ async def list_meetings(
 ) -> MeetingListOut:
     items = await svc.list(user_id=user.id, limit=limit, before=before, folder_id=folder_id, unfiled=unfiled)
     return meeting_page(items, limit)
+
+
+class TaskUpdate(BaseModel):
+    previous: ActionItem
+    task: str
+    owner: str | None
+    due: str | None
+    completed: bool
+
+
+@router.put("/{meeting_id}/tasks/{index}")
+async def update_task(meeting_id: UUID, index: int, body: TaskUpdate, user: CurrentUser, svc: Service) -> ActionItem:
+    return await svc.update_task(
+        user.id, meeting_id, index, body.previous, body.task, body.owner, body.due, body.completed
+    )
+
+
+@router.get("/tasks")
+async def meeting_tasks(user: CurrentUser, svc: Service) -> list[dict[str, MeetingOut | EnhancedNotes]]:
+    return [{"meeting": MeetingOut.of(meeting), "notes": notes} for meeting, notes in await svc.tasks(user_id=user.id)]
 
 
 @router.get("/{meeting_id}")

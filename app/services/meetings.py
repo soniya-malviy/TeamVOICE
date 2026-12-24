@@ -10,8 +10,9 @@ from uuid import UUID
 
 import structlog
 
-from app.domain.errors import InvalidInputError, NotFoundError
+from app.domain.errors import ConflictError, InvalidInputError, NotFoundError
 from app.domain.models import (
+    ActionItem,
     Attendee,
     EnhancedNotes,
     Job,
@@ -128,6 +129,46 @@ class MeetingService:
             await uow.commit()
             log.info("meeting.created", meeting_id=str(meeting.id), template=meeting.template.value)
             return meeting
+
+    async def update_task(
+        self,
+        user_id: UUID,
+        meeting_id: UUID,
+        index: int,
+        previous: ActionItem,
+        task: str,
+        owner: str | None,
+        due: str | None,
+        completed: bool,
+    ) -> ActionItem:
+        async with self._uow() as uow:
+            await require_meeting(uow, user_id=user_id, meeting_id=meeting_id)
+            saved = await uow.enhanced.locked(meeting_id=meeting_id)
+            if not saved or not 0 <= index < len(saved[0].action_items):
+                raise NotFoundError("Task not found")
+            notes, model = saved
+            items = list(notes.action_items)
+            if items[index] != previous:
+                raise ConflictError("This task changed. Reload the page before editing it.")
+            if not task.strip():
+                raise InvalidInputError("Enter a task name")
+            items[index] = ActionItem(
+                task=task.strip(),
+                owner=(owner or "").strip() or None,
+                due=(due or "").strip() or None,
+                completed=completed,
+                edited=True,
+                evidence=items[index].evidence,
+            )
+            await uow.enhanced.save(
+                meeting_id=meeting_id, notes=notes.model_copy(update={"action_items": items}), model=model
+            )
+            await uow.commit()
+            return items[index]
+
+    async def tasks(self, *, user_id: UUID) -> list[tuple[Meeting, EnhancedNotes]]:
+        async with self._uow() as uow:
+            return await uow.enhanced.for_user(user_id=user_id)
 
     async def list(
         self,

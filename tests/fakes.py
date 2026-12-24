@@ -310,6 +310,16 @@ class _Enhanced:
     def __init__(self, s: InMemoryState) -> None:
         self.s = s
 
+    async def locked(self, *, meeting_id: UUID) -> tuple[EnhancedNotes, str] | None:
+        return self.s.enhanced.get(meeting_id)
+
+    async def for_user(self, *, user_id: UUID) -> list[tuple[Meeting, EnhancedNotes]]:
+        return [
+            (m, self.s.enhanced[m.id][0])
+            for m in sorted(self.s.meetings.values(), key=lambda m: m.created_at, reverse=True)
+            if m.user_id == user_id and m.id in self.s.enhanced
+        ]
+
     async def save(self, *, meeting_id: UUID, notes: EnhancedNotes, model: str) -> None:
         self.s.enhanced[meeting_id] = (notes, model)
 

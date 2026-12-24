@@ -24,11 +24,15 @@ export interface NoteLine { id: string; position: number; text: string; t_ms: nu
 export interface Segment { speaker: number; start_ms: number; end_ms: number; text: string }
 export interface Speaker { label: number; name: string | null; attendee_email: string | null; confirmed: boolean }
 export interface Evidence { start_ms: number; end_ms: number }
+export interface ActionItem {
+  task: string; owner: string | null; due: string | null; evidence: Evidence[];
+  completed: boolean; edited: boolean;
+}
 export interface Enhanced {
   title: string;
   tldr: string;
   sections: { heading: string; blocks: { source: "user" | "ai"; text: string; evidence: Evidence[] }[] }[];
-  action_items: { owner: string | null; task: string; due: string | null; evidence: Evidence[] }[];
+  action_items: ActionItem[];
   decisions: string[];
   open_questions: string[];
 }
@@ -101,6 +105,12 @@ async function json<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  updateTask: (id: string, index: number, previous: ActionItem, next: ActionItem) =>
+    json<ActionItem>(`/meetings/${id}/tasks/${index}`, {
+      method: "PUT", body: JSON.stringify({ previous, task: next.task, owner: next.owner, due: next.due, completed: next.completed }),
+    }),
+  refreshNotes: (id: string) => json<Job>(`/meetings/${id}/reprocess`, { method: "POST", body: JSON.stringify({ kind: "enhance" }) }),
+  tasks: () => json<{ meeting: Meeting; notes: Enhanced }[]>("/meetings/tasks"),
   me: () => json<Me>("/me"),
   meetings: (params: { limit?: number; folder_id?: string } = {}) => {
     const q = new URLSearchParams({ limit: String(params.limit ?? 30), ...(params.folder_id ? { folder_id: params.folder_id } : {}) });

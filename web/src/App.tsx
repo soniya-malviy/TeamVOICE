@@ -1,5 +1,5 @@
 import { NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { IconChat, IconHome, IconLibrary, IconMic, IconSettings } from "./components/Icons";
+import { IconCheck, IconChat, IconHome, IconLibrary, IconMic, IconSettings } from "./components/Icons";
 import { useSession } from "./lib/auth";
 import { Ask } from "./pages/Ask";
 import { Home } from "./pages/Home";
@@ -7,11 +7,13 @@ import { Library } from "./pages/Library";
 import { MeetingPage } from "./pages/Meeting";
 import { Record } from "./pages/Record";
 import { Settings } from "./pages/Settings";
+import { Tasks } from "./pages/Tasks";
 import { SignIn } from "./pages/SignIn";
 
 const NAV = [
   { to: "/", label: "Home", icon: IconHome, end: true },
   { to: "/meetings", label: "Meetings", icon: IconLibrary },
+  { to: "/tasks", label: "Tasks", icon: IconCheck },
   { to: "/ask", label: "Ask", icon: IconChat },
   { to: "/settings", label: "Settings", icon: IconSettings },
 ];
@@ -47,6 +49,7 @@ export function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/meetings" element={<Library />} />
+          <Route path="/tasks" element={<Tasks />} />
           <Route path="/record" element={<Record />} />
           <Route path="/m/:id" element={<MeetingPage />} />
           <Route path="/ask" element={<Ask />} />

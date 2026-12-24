@@ -373,6 +373,21 @@ class SqlEnhancedNotesRepository:
     def __init__(self, session: AsyncSession) -> None:
         self._s = session
 
+    async def locked(self, *, meeting_id: UUID) -> tuple[EnhancedNotes, str] | None:
+        row = await self._s.scalar(
+            select(EnhancedNotesRow).where(EnhancedNotesRow.meeting_id == meeting_id).with_for_update()
+        )
+        return (mappers.enhanced_notes(row), row.model) if row else None
+
+    async def for_user(self, *, user_id: UUID) -> list[tuple[Meeting, EnhancedNotes]]:
+        stmt = (
+            select(MeetingRow, EnhancedNotesRow)
+            .join(EnhancedNotesRow, MeetingRow.id == EnhancedNotesRow.meeting_id)
+            .where(MeetingRow.user_id == user_id)
+            .order_by(MeetingRow.created_at.desc())
+        )
+        return [(mappers.meeting(m), mappers.enhanced_notes(n)) for m, n in await self._s.execute(stmt)]
+
     async def save(self, *, meeting_id: UUID, notes: EnhancedNotes, model: str) -> None:
         stmt = insert(EnhancedNotesRow).values(
             meeting_id=meeting_id, content=notes.model_dump(mode="json"), model=model

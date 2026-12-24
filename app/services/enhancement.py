@@ -199,6 +199,30 @@ class EnhancementService:
         notes = ground_notes(raw, lines, segments)
 
         async with self._uow() as uow:
+            saved = await uow.enhanced.locked(meeting_id=meeting_id)
+            # Only the user can mark a task done. Keep corrections even if extraction misses a task.
+            items = [a.model_copy(update={"edited": False, "completed": False}) for a in notes.action_items]
+            if saved:
+                for old in saved[0].action_items:
+                    if not old.edited:
+                        continue
+                    match = next(
+                        (
+                            i
+                            for i, a in enumerate(items)
+                            if not a.edited and a.task == old.task and a.owner == old.owner
+                        ),
+                        None,
+                    )
+                    if match is None and old.evidence:
+                        candidates = [i for i, a in enumerate(items) if not a.edited and a.evidence == old.evidence]
+                        if len(candidates) == 1 and sum(a.evidence == old.evidence for a in saved[0].action_items) == 1:
+                            match = candidates[0]
+                    if match is None:
+                        items.append(old)
+                    else:
+                        items[match] = old
+            notes = notes.model_copy(update={"action_items": items})
             await uow.enhanced.save(meeting_id=meeting_id, notes=notes, model=self._llm.name)
             await uow.meetings.set_status(meeting_id=meeting_id, status=MeetingStatus.READY)
             await uow.commit()

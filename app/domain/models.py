@@ -175,6 +175,8 @@ class Section(_Model):
 
 
 class ActionItem(_Model):
+    completed: bool = False
+    edited: bool = False
     owner: str | None = None
     task: str
     due: str | None = None

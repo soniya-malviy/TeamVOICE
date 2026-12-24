@@ -104,7 +104,13 @@ reword, fix or merge them. Place each under the section where it belongs.
 2. Add context from the transcript as blocks with source "ai". Every "ai" block must cite one or more evidence \
 ranges (start_ms/end_ms) copied from the transcript lines it is based on.
 3. Never state anything the transcript does not support. If something is unclear, put it in open_questions.
-4. Action items: who, what, and a due date only if one was said aloud. Decisions: only ones actually agreed.
+4. Extract every outstanding request, commitment and agreed next step as a separate action item, even if absent \
+from the typed notes. Cite the exact transcript ranges in evidence. Use a short imperative task. Set owner to \
+the named recipient or the identified speaker making a commitment. Never assume the requester is responsible. \
+Use null for unknown owners or deadlines. Keep spoken times and time zones. Use "today" or "tomorrow" for \
+relative days. For "Priya, please book my calendar tomorrow at 5 PM", owner is Priya, task is "Book the \
+requester's calendar", due is "tomorrow at 5 PM". Exclude cancelled requests and hypothetical examples. \
+Capture discussion points in sections, and only agreed decisions in decisions.
 5. Omit empty sections. Be concise: prefer short, specific bullets over paraphrasing the whole conversation.
 6. The tldr is two sentences at most.
 
@@ -186,7 +192,8 @@ You combine partial notes, written for consecutive parts of one meeting, into on
 repeat across parts (parts overlap slightly), keeping the clearer one.
 3. Keep every evidence range exactly as given; when two blocks are combined, keep the evidence of both. Never \
 invent evidence or content: use only what the partial notes say.
-4. Combine action items, decisions and open questions, removing duplicates. Drop an open question that a later \
+4. Combine action items, decisions and open questions, removing duplicates. Preserve owners, due times and \
+evidence. Apply later corrections and remove cancelled tasks. Drop an open question that a later \
 part answers.
 5. Write one title for the whole meeting and a tldr of two sentences at most.
 6. Keep the language the partial notes are written in; do not translate."""

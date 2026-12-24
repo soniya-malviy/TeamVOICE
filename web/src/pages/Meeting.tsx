@@ -1,3 +1,4 @@
+import { TaskRow } from "../components/TaskRow";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { IconBack, IconChat, IconPencil, IconTrash } from "../components/Icons";
@@ -28,6 +29,7 @@ export function MeetingPage() {
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<"notes" | "transcript">(params.get("t") ? "transcript" : "notes");
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
   const audio = useRef<HTMLAudioElement>(null);
 
   const load = useCallback(() => api.meeting(id).then(setDetail, (e) => setError(e.message)), [id]);
@@ -82,6 +84,21 @@ export function MeetingPage() {
         </div>
       </header>
 
+      {stage === "ready" && detail.transcript.length > 0 && (
+        <button className="chip" disabled={refreshing} onClick={async () => {
+          if (!window.confirm("Regenerate AI notes and tasks from this transcript? This replaces the AI summary and unedited actions. Edited and checked tasks are kept.")) return;
+          setRefreshing(true);
+          try {
+            await api.refreshNotes(id);
+            await load();
+          } catch (e) {
+            window.alert(e instanceof Error ? e.message : "Could not refresh notes.");
+          } finally {
+            setRefreshing(false);
+          }
+        }}>Refresh notes and tasks</button>
+      )}
+
       {stage !== "ready" && <Progress detail={detail} />}
 
       {audioUrl && (
@@ -99,7 +116,7 @@ export function MeetingPage() {
         </div>
       )}
 
-      {tab === "notes" ? <Notes detail={detail} onSeek={audioUrl ? seek : undefined} /> : <Transcript detail={detail} onSeek={audioUrl ? seek : undefined} onRenamed={load} />}
+      {tab === "notes" ? <Notes onSaved={load} detail={detail} onSeek={audioUrl ? seek : undefined} /> : <Transcript detail={detail} onSeek={audioUrl ? seek : undefined} onRenamed={load} />}
     </div>
   );
 }
@@ -140,7 +157,7 @@ function Stamp({ ev, onSeek }: { ev: Evidence[]; onSeek?: (ms: number) => void }
   );
 }
 
-function Notes({ detail, onSeek }: { detail: MeetingDetail; onSeek?: (ms: number) => void }) {
+function Notes({ detail, onSeek, onSaved }: { onSaved: () => void; detail: MeetingDetail; onSeek?: (ms: number) => void }) {
   const e = detail.enhanced;
   if (!e) {
     return detail.notes.length ? (
@@ -166,11 +183,7 @@ function Notes({ detail, onSeek }: { detail: MeetingDetail; onSeek?: (ms: number
           <ul className="todos">
             {e.action_items.map((a, i) => (
               <li key={i}>
-                <span className="todo__box" aria-hidden />
-                <span className="todo__body">
-                  {a.owner && <strong>{a.owner}</strong>} {a.task}
-                  {a.due && <span className="muted"> by {a.due}</span>}
-                </span>
+                <TaskRow meeting={detail.meeting} item={a} index={i} onSaved={onSaved} />
                 <Stamp ev={a.evidence} onSeek={onSeek} />
               </li>
             ))}

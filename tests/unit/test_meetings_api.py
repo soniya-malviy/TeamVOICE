@@ -58,3 +58,44 @@ def test_delete_removes_meeting_and_audio() -> None:
 def test_create_validates_title() -> None:
     with client() as (c, _):
         assert c.post("/meetings", json={"title": ""}, headers=auth(ALICE)).status_code == 422
+
+
+def test_tasks_include_source_and_are_private() -> None:
+    from app.domain.models import ActionItem, EnhancedNotes, Evidence
+    from tests.fakes import InMemoryUnitOfWorkFactory, fake_container
+
+    uow = InMemoryUnitOfWorkFactory()
+    with client(fake_container(uow=uow)) as (c, _):
+        meeting = create_meeting(c, ALICE)
+        action = ActionItem(
+            owner="Priya", task="Book calendar", due="tomorrow at 5 PM", evidence=[Evidence(start_ms=400, end_ms=800)]
+        )
+        notes = EnhancedNotes(title="Sync", tldr="", sections=[], action_items=[action], decisions=["Ship Friday"])
+        uow.state.enhanced[uuid.UUID(meeting["id"])] = (notes, "test")
+        assert c.get("/meetings/tasks", headers=auth(BOB)).json() == []
+        result = c.get("/meetings/tasks", headers=auth(ALICE)).json()
+        assert result == [{"meeting": meeting, "notes": notes.model_dump(mode="json")}]
+
+
+def test_task_edits_completion_and_conflicts() -> None:
+    from app.domain.models import ActionItem, EnhancedNotes, Evidence
+    from tests.fakes import InMemoryUnitOfWorkFactory, fake_container
+
+    uow = InMemoryUnitOfWorkFactory()
+    with client(fake_container(uow=uow)) as (c, _):
+        mid = create_meeting(c, ALICE)["id"]
+        action = ActionItem(task="Book calendar", evidence=[Evidence(start_ms=400, end_ms=800)])
+        notes = EnhancedNotes(title="Sync", tldr="", sections=[], action_items=[action])
+        uow.state.enhanced[uuid.UUID(mid)] = (notes, "test")
+        url = f"/meetings/{mid}/tasks/0"
+        body = dict(
+            previous=action.model_dump(), task="Book review", owner="Priya", due="2026-12-26 17:00", completed=True
+        )
+        assert c.put(url, headers=auth(BOB), json=body).status_code == 404
+        assert c.put(url, headers=auth(ALICE), json={**body, "task": "  "}).status_code == 422
+        saved = c.put(url, headers=auth(ALICE), json=body).json()
+        assert saved == {**body["previous"], **{k: v for k, v in body.items() if k != "previous"}, "edited": True}
+        assert c.put(url, headers=auth(ALICE), json=body).status_code == 409
+        assert c.get(f"/meetings/{mid}", headers=auth(ALICE)).json()["enhanced"]["action_items"] == [saved]
+        body.update(previous=saved, completed=False)
+        assert c.put(url, headers=auth(ALICE), json=body).json()["completed"] is False
