@@ -1,6 +1,6 @@
-# TeamVoice API
+# TeamVoice
 
-Backend for TeamVoice, a notepad-first AI meeting companion. The app records audio and timestamped notes. This
+TeamVoice is a notepad-first AI meeting companion. The app records audio and timestamped notes. This
 service transcribes the recording, names the speakers, and returns enhanced notes. Your own lines are kept
 verbatim, and each AI addition links back to the transcript.
 
@@ -152,15 +152,58 @@ Ask with voice input and read-aloud, search, and settings. See [`web/README.md`]
 
 ## Run locally
 
+Install Python 3.13, uv, Node.js 22.12+ with npm, and make. Use Docker Compose for PostgreSQL or point `DATABASE_URL` at an existing local database. Install ffmpeg for audio processing.
+
+### 1. Configure the API and web app
+
+From the repository root, create any missing environment files. These commands preserve existing settings.
+
 ```bash
-cp .env.example .env          # fill in keys; STT_PROVIDER=fake and LLM_PROVIDER=fake need no keys
-make db && make migrate       # Postgres in Docker, then apply migrations
-make dev                      # API on :8000 (worker runs in-process when RUN_WORKER_IN_PROCESS=true)
-make check                    # lint + typecheck + tests
-TEST_DATABASE_URL=postgresql+asyncpg://slate:slate@localhost:5432/slate make test   # include DB tests
+cp -n .env.example .env
+cp -n web/.env.example web/.env.local
 ```
 
-The database tests drop and recreate the schema, so set `TEST_DATABASE_URL` to a disposable database.
+For local development without provider keys, set the following in `.env` and leave the Supabase values empty in `web/.env.local`. Fake providers return sample results. Enable dev authentication only on a private development machine.
 
-API docs are served at `/docs`.
+```dotenv
+DEV_AUTH=true
+STT_PROVIDER=fake
+LLM_PROVIDER=fake
+SPEECH_PROVIDER=fake
+RUN_WORKER_IN_PROCESS=true
+CORS_ORIGINS=["http://localhost:5173"]
+```
 
+### 2. Start the API
+
+```bash
+make db        # Skip if PostgreSQL is already running on port 5432
+make migrate
+make dev
+```
+
+Check [API health](http://localhost:8000/health) for `{"status":"ok"}` or open the [API docs](http://localhost:8000/docs). If you disable the in-process worker, run `make worker` in another terminal.
+
+### 3. Start the web app
+
+In a second terminal, run these commands from the repository root.
+
+```bash
+cd web
+npm ci
+npm run dev
+```
+
+Open [TeamVoice](http://localhost:5173), choose **Continue in local dev mode**, and allow microphone access when recording. Keep `VITE_API_URL=http://localhost:8000` in `web/.env.local` for the default API port.
+
+If startup stalls in a cloud-synced folder on macOS, select **Keep Downloaded** in Finder or use a checkout outside the synced folder.
+
+## Development checks
+
+```bash
+make check
+npm --prefix web run typecheck
+npm --prefix web run build
+```
+
+Database tests drop and recreate the schema. Set `TEST_DATABASE_URL` to a separate disposable database before running `make test` to include those tests.
