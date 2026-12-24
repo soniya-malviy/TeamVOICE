@@ -4,7 +4,14 @@ TeamVoice is a notepad-first AI meeting companion. The app records audio and tim
 service transcribes the recording, names the speakers, and returns enhanced notes. Your own lines are kept
 verbatim, and each AI addition links back to the transcript.
 
-DEMO: https://drive.google.com/file/d/1wQ5ujdBYI30fVEdOspL3R7fh2b4b8SWB/view?usp=sharing
+## Watch the product tour
+
+[![TeamVoice product tour — from a spoken request to a finished task](docs/TeamVoice-preview.jpg)](docs/TeamVoice-tour.mp4)
+
+[Watch the narrated tour with captions (2 min 15 sec)](docs/TeamVoice-tour.mp4) · [Original demo](https://drive.google.com/file/d/1wQ5ujdBYI30fVEdOspL3R7fh2b4b8SWB/view?usp=sharing)
+
+A teammate walks out of a meeting and realizes he has forgotten his tasks. Follow a sample launch meeting from recording and timestamped notes through transcript review, task editing and completion. See how to filter by meeting, search for a quote, ask a question and check the source. The tour uses the TeamVoice interface with fictional meeting data and simulated service responses.
+
 ## Architecture
 
 Ports and adapters, with dependencies pointing inward:
